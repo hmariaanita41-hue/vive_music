@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Géneros Musicales — Interactiva</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg-soft: #121833;
+      --card: #161e3f;
+      --text: #e8ecff;
+      --muted: #a7b0d6;
+      --primary: #6aa6ff;
+      --accent: #5af2c8;
+      --danger: #ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    [data-theme="light"] {
+      --bg: #f7f8fc;
+      --bg-soft: #ffffff;
+      --card: #ffffff;
+      --text: #1a2142;
+      --muted: #596080;
+      --primary: #2f6bff;
+      --accent: #0fb; /* teal */
+      --danger: #e23d3d;
+      --shadow: 0 10px 24px rgba(0,0,0,.08);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color: var(--text);
+      background: radial-gradient(1200px 700px at 10% -10%, rgba(111, 154, 255, .18), transparent 60%),
+                  radial-gradient(1000px 600px at 90% -20%, rgba(90, 242, 200, .15), transparent 60%),
+                  var(--bg);
+    }
+
+    header {
+      position: sticky;
+      top: 0; z-index: 5;
+      backdrop-filter: saturate(1.1) blur(12px);
+      background: color-mix(in oklab, var(--bg-soft) 70%, transparent);
+      border-bottom: 1px solid color-mix(in oklab, var(--muted) 25%, transparent);
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 18px 20px; }
+
+    .topbar {
+      display: grid; gap: 12px; align-items: center;
+      grid-template-columns: 1fr auto auto;
+    }
+    h1 {
+      margin: 0; font-size: clamp(22px, 2vw + 12px, 34px);
+      letter-spacing: .2px;
+    }
+    .top-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn, button {
+      appearance: none; border: 0; cursor: pointer;
+      background: var(--card); color: var(--text);
+      padding: 10px 14px; border-radius: 999px;
+      box-shadow: var(--shadow);
+      transition: transform .08s ease, background .2s ease, opacity .2s ease;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn:hover { transform: translateY(-1px); }
+
+    .search {
+      display: grid; grid-template-columns: 1fr auto; gap: 10px; margin-top: 10px;
+    }
+    .field {
+      background: var(--bg-soft); border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent);
+      border-radius: 999px; padding: 10px 14px; display: flex; align-items: center; gap: 8px;
+      box-shadow: var(--shadow);
+    }
+    .field input {
+      border: 0; outline: 0; background: transparent; color: var(--text); width: 100%;
+      font-size: 15px;
+    }
+
+    .content {
+      display: grid; grid-template-columns: 1fr 320px; gap: 20px; align-items: start;
+      padding: 22px 20px; max-width: 1200px; margin: 0 auto;
+    }
+    @media (max-width: 980px) {
+      .content { grid-template-columns: 1fr; }
+      aside { position: sticky; bottom: 0; }
+    }
+
+    .grid {
+      display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    }
+    .card {
+      background: var(--card); border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent);
+      border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+      transition: transform .12s ease, box-shadow .12s ease, border-color .2s ease;
+      position: relative; overflow: clip;
+    }
+    .card:hover { transform: translateY(-2px); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--text);
+      background: color-mix(in oklab, var(--primary) 25%, transparent);
+      padding: 6px 10px; border-radius: 999px;
+    }
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .tag { font-size: 12px; color: var(--muted); background: color-mix(in oklab, var(--muted) 16%, transparent); padding: 6px 10px; border-radius: 999px; }
+
+    .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .like { background: transparent; border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent); }
+    .like[data-active="true"] { background: color-mix(in oklab, var(--danger) 20%, transparent); border-color: color-mix(in oklab, var(--danger) 40%, transparent); }
+    .add { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #0b1020; font-weight: 700; }
+
+    .details { margin-top: 10px; color: var(--muted); }
+    .toggle-more { margin-top: 10px; font-size: 14px; color: var(--primary); background: transparent; padding: 6px 8px; }
+
+    aside {
+      background: var(--bg-soft); border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent);
+      border-radius: var(--radius); box-shadow: var(--shadow);
+      padding: 14px; position: sticky; top: 90px;
+    }
+    aside h3 { margin-top: 6px; margin-bottom: 6px; }
+    .playlist-list { display: grid; gap: 8px; max-height: 360px; overflow: auto; }
+    .pill { background: var(--card); border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent); border-radius: 999px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    .chip { border: 1px solid color-mix(in oklab, var(--muted) 25%, transparent); background: transparent; color: var(--text); padding: 6px 10px; border-radius: 999px; }
+    .chip[data-active="true"] { background: color-mix(in oklab, var(--primary) 22%, transparent); border-color: color-mix(in oklab, var(--primary) 40%, transparent); }
+
+    /* Modal */
+    dialog {
+      border: 0; border-radius: var(--radius);
+      background: var(--bg-soft); color: var(--text); box-shadow: var(--shadow);
+      width: min(680px, 92vw);
+    }
+    dialog::backdrop { backdrop-filter: blur(4px); background: rgba(0,0,0,.35); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+    a.skip { position: absolute; left: -9999px; } 
+    a.skip:focus { left: 10px; top: 10px; background: var(--accent); color: #002; padding: 8px 10px; border-radius: 8px; z-index: 9; }
+
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip">Saltar al contenido</a>
+  <header>
+    <div class="wrap topbar">
+      <h1 aria-label="Géneros Musicales, aplicación interactiva">🎵 Géneros Musicales</h1>
+      <button id="themeToggle" class="btn" aria-pressed="false" aria-label="Cambiar tema">
+        <span id="themeIcon" aria-hidden="true">🌙</span> <span class="label">Tema</span>
+      </button>
+      <button id="openQuiz" class="btn" aria-haspopup="dialog" aria-controls="quizDialog">🎯 Recomendador</button>
+
+      <div class="search" style="grid-column: 1 / -1;">
+        <label class="field" aria-label="Buscar géneros">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="q" type="search" placeholder="Buscar por nombre, estado de ánimo, instrumentos…" autocomplete="off" />
+        </label>
+        <button id="clear" class="btn" title="Limpiar búsqueda">Limpiar</button>
+      </div>
+
+      <div class="filters" style="grid-column: 1 / -1;" role="group" aria-label="Filtros por estado de ánimo">
+        <button class="chip" data-filter="energético">Energético</button>
+        <button class="chip" data-filter="relajado">Relajado</button>
+        <button class="chip" data-filter="bailable">Bailable</button>
+        <button class="chip" data-filter="melódico">Melódico</button>
+        <button class="chip" data-filter="académico">Académico</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="content" tabindex="-1">
+    <section aria-label="Lista de géneros" class="grid" id="cards"></section>
+
+    <aside aria-label="Mi Playlist y acciones">
+      <h3>📝 Mi Playlist (por género)</h3>
+      <p class="muted" style="color: var(--muted); margin-top: 0;">Agrega géneros para descubrir más música luego. Se guarda en tu navegador.</p>
+      <div class="playlist-list" id="playlist"></div>
+      <div class="actions" style="margin-top: 12px;">
+        <button id="clearPlaylist" class="btn">Vaciar playlist</button>
+        <button id="exportPlaylist" class="btn" title="Copiar playlist">Exportar</button>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal Recomendador -->
+  <dialog id="quizDialog" aria-labelledby="quizTitle">
+    <form method="dialog">
+      <div class="wrap" style="padding: 16px 18px;">
+        <h2 id="quizTitle" style="margin-top:6px;">🎯 Recomendador de Género</h2>
+        <p style="color: var(--muted); margin-top: -4px;">Responde y te sugerimos un género para empezar.</p>
+
+        <fieldset style="border:0; margin: 10px 0;">
+          <legend class="sr-only">Preferencias</legend>
+          <label style="display:block; margin: 10px 0;">1) ¿Qué estado de ánimo buscas?</label>
+          <label><input type="radio" name="mood" value="energético" required> Energético</label>
+          <label style="margin-left:12px;"><input type="radio" name="mood" value="relajado"> Relajado</label>
+          <label style="margin-left:12px;"><input type="radio" name="mood" value="bailable"> Bailable</label>
+        </fieldset>
+
+        <fieldset style="border:0; margin: 10px 0;">
+          <label style="display:block; margin: 10px 0;">2) ¿Prefieres instrumentos orgánicos o electrónicos?</label>
+          <label><input type="radio" name="inst" value="orgánico" required> Orgánicos</label>
+          <label style="margin-left:12px;"><input type="radio" name="inst" value="electrónico"> Electrónicos</label>
+        </fieldset>
+
+        <fieldset style="border:0; margin: 10px 0;">
+          <label style="display:block; margin: 10px 0;">3) ¿Te gustan estructuras complejas o sencillas?</label>
+          <label><input type="radio" name="comp" value="complejo" required> Complejas</label>
+          <label style="margin-left:12px;"><input type="radio" name="comp" value="simple"> Sencillas</label>
+        </fieldset>
+
+        <div class="modal-actions">
+          <button class="btn" value="cancel">Cancelar</button>
+          <button id="submitQuiz" class="btn" value="default">Sugerir</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="cardTpl">
+    <article class="card" data-name="" data-moods="" data-instruments="" data-id="">
+      <div style="display:flex; justify-content: space-between; align-items: start; gap: 8px;">
+        <div>
+          <h3 style="margin: 0 0 6px; font-size: 18px;" class="title"></h3>
+          <span class="badge"><span class="emoji" aria-hidden="true">🎶</span><span class="badgeText">Género</span></span>
+        </div>
+        <button class="like" title="Marcar como favorito" aria-pressed="false">❤️</button>
+      </div>
+      <p class="desc" style="margin: 8px 0 10px; color: var(--muted);"></p>
+      <div class="tags"></div>
+
+      <div class="actions">
+        <button class="add">➕ Añadir a playlist</button>
+        <button class="toggle-more">Ver más</button>
+      </div>
+      <div class="details" hidden>
+        <ul style="margin: 8px 0 0 18px; padding: 0;">
+          <li><strong>Instrumentos típicos:</strong> <span class="inst"></span></li>
+          <li><strong>Ritmo/tempo:</strong> <span class="tempo"></span></li>
+          <li><strong>Artistas de referencia:</strong> <span class="artists"></span></li>
+        </ul>
+      </div>
+    </article>
+  </template>
+
+  <script>
+    const GENRES = [
+      {
+        id: 'rock',
+        name: 'Rock',
+        emoji: '🎸',
+        desc: 'Guitarras eléctricas, baterías potentes y energía cruda. Desde clásicos hasta alternativo.',
+        moods: ['energético', 'melódico'],
+        instruments: ['guitarra', 'bajo', 'batería'],
+        tempo: 'Medio–alto',
+        artists: 'Queen, Foo Fighters, Soda Stereo',
+        badge: 'Clásico',
+        nature: 'orgánico'
+      },
+      {
+        id: 'pop',
+        name: 'Pop',
+        emoji: '🎤',
+        desc: 'Melodías pegajosas y producción brillante enfocada en la voz y el estribillo.',
+        moods: ['bailable', 'melódico'],
+        instruments: ['sintetizador', 'voz', 'percusión'],
+        tempo: 'Medio',
+        artists: 'Dua Lipa, Shakira, Michael Jackson',
+        badge: 'Mainstream',
+        nature: 'electrónico'
+      },
+      {
+        id: 'jazz',
+        name: 'Jazz',
+        emoji: '🎷',
+        desc: 'Improvisación, armonías ricas y swing. Desde cool jazz hasta fusión moderna.',
+        moods: ['relajado', 'melódico'],
+        instruments: ['saxo', 'piano', 'contrabajo', 'batería'],
+        tempo: 'Variable',
+        artists: 'Miles Davis, Herbie Hancock, Eugenio Toussaint',
+        badge: 'Improvisación',
+        nature: 'orgánico'
+      },
+      {
+        id: 'hiphop',
+        name: 'Hip-Hop',
+        emoji: '🎧',
+        desc: 'Ritmos marcados, rimas y cultura urbana. Del boom bap al trap.',
+        moods: ['bailable', 'energético'],
+        instruments: ['samples', '808', 'voz'],
+        tempo: 'Medio',
+        artists: 'Kendrick Lamar, Residente, Cartel de Santa',
+        badge: 'Urbano',
+        nature: 'electrónico'
+      },
+      {
+        id: 'clasica',
+        name: 'Clásica',
+        emoji: '🎻',
+        desc: 'Orquestas, formas académicas y gran rango dinámico del Barroco a lo contemporáneo.',
+        moods: ['académico', 'relajado'],
+        instruments: ['cuerdas', 'viento', 'piano'],
+        tempo: 'Variable',
+        artists: 'Beethoven, Debussy, Silvestre Revueltas',
+        badge: 'Académico',
+        nature: 'orgánico'
+      },
+      {
+        id: 'electronica',
+        name: 'Electrónica',
+        emoji: '🎛️',
+        desc: 'Síntesis, cajas de ritmo y texturas digitales. House, techno, ambient y más.',
+        moods: ['bailable', 'energético'],
+        instruments: ['sintetizador', 'drum machine'],
+        tempo: 'Medio–alto',
+        artists: 'Daft Punk, The Chemical Brothers, Rebolledo',
+        badge: 'Sintético',
+        nature: 'electrónico'
+      },
+      {
+        id: 'reggaeton',
+        name: 'Reggaetón',
+        emoji: '🕺',
+        desc: 'Ritmo dembow, bajos profundos y enfoque bailable y urbano.',
+        moods: ['bailable', 'energético'],
+        instruments: ['808', 'sintetizador', 'voz'],
+        tempo: 'Alto',
+        artists: 'Bad Bunny, Karol G, Daddy Yankee',
+        badge: 'Fiesta',
+        nature: 'electrónico'
+      },
+      {
+        id: 'regional',
+        name: 'Regional Mexicano',
+        emoji: '🎺',
+        desc: 'Banda, norteño, mariachi y sierreño. Identidad, tradición y sentimiento.',
+        moods: ['melódico', 'energético'],
+        instruments: ['trompeta', 'acordeón', 'guitarrón'],
+        tempo: 'Medio',
+        artists: 'Banda MS, Christian Nodal, Los Tigres del Norte',
+        badge: 'Tradición',
+        nature: 'orgánico'
+      }
+    ];
+
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+    const state = {
+      q: '',
+      filters: new Set(),
+      likes: new Set(JSON.parse(localStorage.getItem('likes')||'[]')),
+      playlist: new Set(JSON.parse(localStorage.getItem('playlist')||'[]')),
+      theme: localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+    };
+
+    function save() {
+      localStorage.setItem('likes', JSON.stringify([...state.likes]));
+      localStorage.setItem('playlist', JSON.stringify([...state.playlist]));
+      localStorage.setItem('theme', state.theme);
+    }
+
+    // Render de tarjetas
+    function renderCards() {
+      const grid = $('#cards');
+      grid.innerHTML = '';
+      const tpl = $('#cardTpl');
+
+      const items = GENRES.filter(g => {
+        const matchesText = (g.name + ' ' + g.desc + ' ' + g.moods.join(' ') + ' ' + g.instruments.join(' '))
+          .toLowerCase().includes(state.q.toLowerCase());
+        const matchesFilter = state.filters.size === 0 || g.moods.some(m => state.filters.has(m));
+        return matchesText && matchesFilter;
+      });
+
+      items.forEach(g => {
+        const node = tpl.content.cloneNode(true);
+        const art = node.querySelector('.card');
+        art.dataset.id = g.id;
+        art.dataset.name = g.name.toLowerCase();
+        art.dataset.moods = g.moods.join(',');
+        art.dataset.instruments = g.instruments.join(',');
+
+        node.querySelector('.title').textContent = g.name;
+        node.querySelector('.badgeText').textContent = g.badge;
+        node.querySelector('.emoji').textContent = g.emoji;
+        node.querySelector('.desc').textContent = g.desc;
+        node.querySelector('.inst').textContent = g.instruments.join(', ');
+        node.querySelector('.tempo').textContent = g.tempo;
+        node.querySelector('.artists').textContent = g.artists;
+
+        const tags = node.querySelector('.tags');
+        g.moods.forEach(m => {
+          const span = document.createElement('span');
+          span.className = 'tag'; span.textContent = m;
+          tags.appendChild(span);
+        });
+
+        // like
+        const likeBtn = node.querySelector('.like');
+        likeBtn.dataset.active = state.likes.has(g.id);
+        likeBtn.setAttribute('aria-pressed', state.likes.has(g.id));
+        likeBtn.addEventListener('click', () => {
+          if (state.likes.has(g.id)) state.likes.delete(g.id); else state.likes.add(g.id);
+          likeBtn.dataset.active = state.likes.has(g.id);
+          likeBtn.setAttribute('aria-pressed', state.likes.has(g.id));
+          save();
+        });
+
+        // add to playlist
+        const addBtn = node.querySelector('.add');
+        addBtn.addEventListener('click', () => {
+          state.playlist.add(g.id); save(); renderPlaylist();
+        });
+
+        // toggle details
+        const moreBtn = node.querySelector('.toggle-more');
+        const details = node.querySelector('.details');
+        moreBtn.addEventListener('click', () => {
+          const hidden = details.hasAttribute('hidden');
+          if (hidden) details.removeAttribute('hidden'); else details.setAttribute('hidden','');
+          moreBtn.textContent = hidden ? 'Ocultar' : 'Ver más';
+        });
+
+        grid.appendChild(node);
+      });
+
+      if (items.length === 0) {
+        grid.innerHTML = `<p style="color: var(--muted);">No se encontraron géneros. Prueba con otra búsqueda o limpia los filtros.</p>`;
+      }
+    }
+
+    // Render playlist
+    function renderPlaylist() {
+      const list = $('#playlist');
+      list.innerHTML = '';
+      const ids = [...state.playlist];
+      if (ids.length === 0) {
+        list.innerHTML = `<p style="color: var(--muted);">Aún no agregas géneros.</p>`; return;
+      }
+      ids.forEach(id => {
+        const g = GENRES.find(x => x.id === id);
+        if (!g) return;
+        const div = document.createElement('div');
+        div.className = 'pill';
+        div.innerHTML = `<span style="display:flex; align-items:center; gap:8px;">${g.emoji} <strong>${g.name}</strong></span>`;
+        const rm = document.createElement('button');
+        rm.className = 'btn'; rm.textContent = 'Quitar';
+        rm.addEventListener('click', ()=>{ state.playlist.delete(id); save(); renderPlaylist(); });
+        div.appendChild(rm);
+        list.appendChild(div);
+      });
+    }
+
+    // Búsqueda y chips
+    $('#q').addEventListener('input', (e)=>{ state.q = e.target.value; renderCards(); })
+    $('#clear').addEventListener('click', ()=>{ state.q=''; $('#q').value=''; renderCards(); })
+
+    $$('.chip').forEach(ch => {
+      ch.addEventListener('click', ()=>{
+        const k = ch.dataset.filter;
+        if (ch.dataset.active === 'true') { ch.dataset.active = 'false'; state.filters.delete(k); }
+        else { ch.dataset.active = 'true'; state.filters.add(k); }
+        renderCards();
+      });
+    });
+
+    // Tema
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      const isLight = state.theme === 'light';
+      $('#themeToggle').setAttribute('aria-pressed', isLight);
+      $('#themeIcon').textContent = isLight ? '☀️' : '🌙';
+    }
+    $('#themeToggle').addEventListener('click', ()=>{
+      state.theme = state.theme === 'light' ? 'dark' : 'light';
+      applyTheme(); save();
+    });
+
+    // Quiz
+    const dialog = $('#quizDialog');
+    $('#openQuiz').addEventListener('click', ()=> dialog.showModal());
+    $('#submitQuiz').addEventListener('click', (e)=>{
+      e.preventDefault();
+      const mood = (new FormData(dialog.querySelector('form'))).get('mood');
+      const inst = (new FormData(dialog.querySelector('form'))).get('inst');
+      const comp = (new FormData(dialog.querySelector('form'))).get('comp');
+
+      // Regla simple de recomendación
+      const candidates = GENRES.filter(g => g.moods.includes(mood) && g.nature === (inst==='electrónico'?'electrónico':'orgánico'))
+      const pick = candidates.find(g => (comp === 'complejo' ? ['jazz','clasica'].includes(g.id) : !['jazz','clasica'].includes(g.id))) || candidates[0] || GENRES[0];
+
+      dialog.close();
+      state.q = pick.name; $('#q').value = pick.name; renderCards();
+      // Enfatizar tarjeta
+      const el = document.querySelector(`[data-id="${pick.id}"]`);
+      if (el) {
+        el.style.outline = `2px solid var(--accent)`;
+        el.style.boxShadow = `0 0 0 6px color-mix(in oklab, var(--accent) 25%, transparent), var(--shadow)`;
+        el.scrollIntoView({behavior:'smooth', block:'center'});
+        setTimeout(()=>{ el.style.outline='none'; el.style.boxShadow='var(--shadow)'; }, 1600);
+      }
+    });
+
+    // Exportar playlist
+    $('#exportPlaylist').addEventListener('click', ()=>{
+      const ids = [...state.playlist];
+      if (!ids.length) { alert('Tu playlist está vacía.'); return; }
+      const names = ids.map(id => GENRES.find(g=>g.id===id)?.name).filter(Boolean);
+      navigator.clipboard?.writeText(names.join(', '));
+      alert('Playlist copiada al portapapeles: ' + names.join(', '));
+    });
+
+    $('#clearPlaylist').addEventListener('click', ()=>{
+      if (confirm('¿Vaciar tu playlist?')) { state.playlist.clear(); save(); renderPlaylist(); }
+    })
+
+    // Init
+    applyTheme();
+    renderCards();
+    renderPlaylist();
+  </script>
+</body>
+</html>
